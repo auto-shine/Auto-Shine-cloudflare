@@ -22,23 +22,7 @@
   <link rel="preload" as="font" type="font/woff2" href="/fonts/montserrat-latin.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/fonts/oswald-latin.woff2" crossorigin>
   <link rel="stylesheet" href="/css/site.css">
-<script>
-  (function () {
-    var loaded = false;
-    function loadGtag() {
-      if (loaded) return;
-      loaded = true;
-      var s = document.createElement('script');
-      s.async = true;
-      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-HN05H8ETGP';
-      document.head.appendChild(s);
-    }
-    ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(function (ev) {
-      window.addEventListener(ev, loadGtag, { once: true, passive: true });
-    });
-    window.addEventListener('load', function () { setTimeout(loadGtag, 4000); });
-  })();
-</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-HN05H8ETGP"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
@@ -404,7 +388,6 @@
 @media(prefers-reduced-motion:reduce){.btn{transition:none}}
 </style>
 
-</div>
 </main>
 <footer class="site-footer">
 
