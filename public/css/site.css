@@ -236,31 +236,31 @@ main { display: block; }
 .cookie-backdrop[hidden] { display: none; }
 
 .cookie-banner {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  right: auto;
-  bottom: auto;
-  transform: translate(-50%, -50%);
+  position: fixed !important;
+  top: 50% !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translate(-50%, -50%) !important;
   width: calc(100% - 32px);
   max-width: 480px;
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
-  z-index: 200001;
+  z-index: 200001 !important;
   background: #161920;
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 22px 24px;
+  padding: 20px 22px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, .8);
 }
-.cookie-banner[hidden], .cookie-pill[hidden] { display: none; }
-.cookie-banner p { margin: 0; font-size: .88rem; color: #e5e7eb; line-height: 1.55; }
-.cookie-actions { display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap; }
+.cookie-banner[hidden], .cookie-pill[hidden] { display: none !important; }
+.cookie-banner p { margin: 0; font-size: .85rem; color: #e5e7eb; line-height: 1.5; }
+.cookie-actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 .cookie-btn {
-  font: 600 .88rem 'Montserrat', sans-serif; padding: 11px 20px; border-radius: 6px; cursor: pointer;
+  font: 600 .85rem 'Montserrat', sans-serif; padding: 10px 18px; border-radius: 6px; cursor: pointer;
   background: var(--blue); color: #fff; border: 1px solid var(--blue);
 }
 .cookie-btn.ghost { background: transparent; color: #e5e7eb; border-color: rgba(255, 255, 255, .28); }
@@ -273,6 +273,18 @@ main { display: block; }
 }
 
 @media (max-width: 768px) {
+  .cookie-banner {
+    width: calc(100% - 24px);
+    padding: 16px 18px;
+    gap: 12px;
+  }
+  .cookie-actions {
+    justify-content: stretch;
+  }
+  .cookie-btn {
+    flex: 1 1 auto;
+    text-align: center;
+  }
   .cookie-pill { bottom: 76px; z-index: 9998; }
 }
 
