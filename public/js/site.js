@@ -29,7 +29,7 @@ const setSavedConsent = (val) => {
 };
 const showBanner = (show) => {
   if (banner) banner.hidden = !show;
-  if (pill) pill.hidden = show;
+  if (pill) pill.hidden = false;
 };
 
 if (banner || pill) {
