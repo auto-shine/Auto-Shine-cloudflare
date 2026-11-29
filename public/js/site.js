@@ -42,8 +42,8 @@ const showBanner = (show) => {
   if (banner) banner.hidden = !show;
   if (backdrop) backdrop.hidden = !show;
   if (pill) pill.hidden = false;
-  document.documentElement.style.overflow = show ? 'hidden' : '';
-  document.body.style.overflow = show ? 'hidden' : '';
+  document.documentElement.classList.toggle('cookie-locked', Boolean(show));
+  document.body.classList.toggle('cookie-locked', Boolean(show));
 };
 
 if (banner || pill) {
