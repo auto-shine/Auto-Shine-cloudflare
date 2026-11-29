@@ -15,7 +15,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; overflow-x: hidden; }
 body {
   margin: 0;
   background: var(--bg);
@@ -23,6 +23,11 @@ body {
   font-family: 'Montserrat', system-ui, sans-serif;
   line-height: 1.6;
   overflow-x: hidden;
+}
+html.cookie-locked,
+body.cookie-locked {
+  overflow: hidden !important;
+  touch-action: none;
 }
 img { max-width: 100%; height: auto; }
 main { display: block; }
@@ -224,8 +229,8 @@ main { display: block; }
 .cookie-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 100000;
-  background: rgba(0, 0, 0, .7);
+  z-index: 200000;
+  background: rgba(0, 0, 0, .72);
   backdrop-filter: blur(3px);
 }
 .cookie-backdrop[hidden] { display: none; }
@@ -239,7 +244,9 @@ main { display: block; }
   transform: translate(-50%, -50%);
   width: calc(100% - 32px);
   max-width: 480px;
-  z-index: 100001;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  z-index: 200001;
   background: #161920;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -247,7 +254,7 @@ main { display: block; }
   display: flex;
   flex-direction: column;
   gap: 18px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, .75);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .8);
 }
 .cookie-banner[hidden], .cookie-pill[hidden] { display: none; }
 .cookie-banner p { margin: 0; font-size: .88rem; color: #e5e7eb; line-height: 1.55; }
