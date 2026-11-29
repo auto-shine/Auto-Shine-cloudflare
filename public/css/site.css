@@ -98,7 +98,7 @@ main { display: block; }
 
 /* Header */
 .site-header {
-  position: sticky; top: 0; z-index: 100;
+  position: sticky; top: 0; z-index: 1000;
   background: rgba(15, 17, 21, .94);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -136,7 +136,7 @@ main { display: block; }
   .site-logo img { height: 52px; }
   .nav-toggle { display: flex; }
   .site-nav {
-    position: fixed; inset: var(--header-h) 0 auto 0;
+    position: fixed; inset: var(--header-h) 0 auto 0; z-index: 999;
     flex-direction: column; align-items: stretch; gap: 0;
     background: var(--bg); border-bottom: 1px solid var(--line);
     padding: 8px 6vw 24px;
@@ -227,13 +227,13 @@ main { display: block; }
 
 /* Cookie consent blocking popup + pill */
 .cookie-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 200000;
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 200000 !important;
   background: rgba(0, 0, 0, .72);
   backdrop-filter: blur(3px);
 }
-.cookie-backdrop[hidden] { display: none; }
+.cookie-backdrop[hidden] { display: none !important; }
 
 .cookie-banner {
   position: fixed !important;
