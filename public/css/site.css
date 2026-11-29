@@ -245,6 +245,7 @@ main { display: block; }
 
 @media (max-width: 768px) {
   .cookie-banner { bottom: 76px; z-index: 100000; }
+  .cookie-pill { bottom: 76px; z-index: 9998; }
 }
 
 /* Kept from the old site's global custom CSS */
