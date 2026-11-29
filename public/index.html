@@ -404,6 +404,7 @@
 @media(prefers-reduced-motion:reduce){.btn{transition:none}}
 </style>
 
+</div>
 </main>
 <footer class="site-footer">
 
@@ -490,6 +491,25 @@
 </div>
 
 </footer>
+
+<style>
+  .cookie-banner {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: translate(-50%, -50%) !important;
+    width: calc(100% - 24px) !important;
+    max-width: 460px !important;
+    max-height: calc(100dvh - 32px) !important;
+    overflow-y: auto !important;
+    z-index: 2147483647 !important;
+  }
+  .cookie-banner[hidden], .cookie-pill[hidden] {
+    display: none !important;
+  }
+</style>
 
 <div class="cookie-banner" role="dialog" aria-modal="true" aria-label="Cookie consent" hidden>
   <p>We use cookies and similar storage for Google Analytics and Google Ads measurement and personalisation. Select “Accept all” to allow or “Decline all” to keep non-essential ad and analytics storage off.</p>
