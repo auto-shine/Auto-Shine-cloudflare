@@ -10,36 +10,65 @@ if (toggle && nav) {
   });
 }
 
-// Cookie consent for Google Analytics (opt-in, matching the previous site)
+// Cookie consent for Google Analytics & Google Ads (Consent Mode v2)
 const banner = document.querySelector('.cookie-banner');
 const pill = document.querySelector('.cookie-pill');
-const choice = localStorage.getItem('as-cookies');
-const showBanner = (show) => {
-  banner.hidden = !show;
-  pill.hidden = show;
+const getSavedConsent = () => {
+  try {
+    return localStorage.getItem('as-cookies');
+  } catch (e) {
+    return null;
+  }
 };
-if (banner && pill) {
-  showBanner(!choice);
-  banner.addEventListener('click', (event) => {
-    const value = event.target.closest('[data-cookies]')?.dataset.cookies;
-    if (!value) return;
-    localStorage.setItem('as-cookies', value);
-    const state = value === 'accepted' ? 'granted' : 'denied';
-    gtag('consent', 'update', { analytics_storage: state, ad_storage: state, ad_user_data: state, ad_personalization: state });
-    showBanner(false);
-  });
-  pill.addEventListener('click', () => showBanner(true));
+const setSavedConsent = (val) => {
+  try {
+    localStorage.setItem('as-cookies', val);
+  } catch (e) {
+    // Ignore storage errors
+  }
+};
+const showBanner = (show) => {
+  if (banner) banner.hidden = !show;
+  if (pill) pill.hidden = show;
+};
+
+if (banner || pill) {
+  const existingChoice = getSavedConsent();
+  showBanner(!existingChoice);
+
+  if (banner) {
+    banner.addEventListener('click', (event) => {
+      const btn = event.target.closest && event.target.closest('[data-cookies]');
+      const value = btn && btn.dataset ? btn.dataset.cookies : null;
+      if (!value) return;
+      setSavedConsent(value);
+      const state = value === 'accepted' ? 'granted' : 'denied';
+      if (typeof gtag === 'function') {
+        gtag('consent', 'update', {
+          analytics_storage: state,
+          ad_storage: state,
+          ad_user_data: state,
+          ad_personalization: state
+        });
+      }
+      showBanner(false);
+    });
+  }
+
+  if (pill) {
+    pill.addEventListener('click', () => showBanner(true));
+  }
 }
 
 const quoteForm = document.querySelector('form.quote-form');
 if (quoteForm) {
   const button = quoteForm.querySelector('.qf-submit');
   const status = quoteForm.querySelector('[role="status"]');
-  button.disabled = false;
+  if (button) button.disabled = false;
   quoteForm.addEventListener('submit', async (event) => {
     event.preventDefault();
-    button.disabled = true;
-    status.textContent = 'Sending your enquiry...';
+    if (button) button.disabled = true;
+    if (status) status.textContent = 'Sending your enquiry...';
     try {
       const response = await fetch('/api/contact', {
         method: 'POST',
@@ -48,15 +77,15 @@ if (quoteForm) {
       });
       if (!response.ok) throw new Error('Enquiry could not be sent');
       quoteForm.reset();
-      status.textContent = 'Your enquiry has been sent to Jake. You can send photos by email or WhatsApp.';
+      if (status) status.textContent = 'Your enquiry has been sent to Jake. You can send photos by email or WhatsApp.';
       if (typeof gtag === 'function') {
         try { gtag('event', 'conversion', { send_to: 'AW-16467941872/cqdSCOqa_qwdEPCzw6w9' }); } catch (error) { console.error('Enquiry tracking failed', error); }
       }
     } catch (error) {
       console.error('Contact enquiry failed', error);
-      status.textContent = 'We could not send your enquiry. Please email jake@auto-shine.co.uk or contact Jake on WhatsApp.';
+      if (status) status.textContent = 'We could not send your enquiry. Please email jake@auto-shine.co.uk or contact Jake on WhatsApp.';
     } finally {
-      button.disabled = false;
+      if (button) button.disabled = false;
     }
   });
 }
@@ -82,7 +111,8 @@ document.addEventListener('click', (event) => {
     .then((r) => (r.ok ? r.json() : null))
     .then((data) => {
       if (!data || !data.available || !data.label) return;
-      document.getElementById('next-available-day').textContent = data.label;
+      const dayEl = document.getElementById('next-available-day');
+      if (dayEl) dayEl.textContent = data.label;
       strip.hidden = false;
       strip.addEventListener('click', () => {
         try { gtag('event', 'next_available_click', { days_away: data.daysAway }); } catch (e) { /* ignore */ }
