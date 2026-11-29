@@ -13,6 +13,15 @@ if (toggle && nav) {
 // Cookie consent for Google Analytics & Google Ads (Consent Mode v2)
 const banner = document.querySelector('.cookie-banner');
 const pill = document.querySelector('.cookie-pill');
+
+let backdrop = document.querySelector('.cookie-backdrop');
+if (!backdrop && banner) {
+  backdrop = document.createElement('div');
+  backdrop.className = 'cookie-backdrop';
+  backdrop.hidden = true;
+  document.body.appendChild(backdrop);
+}
+
 const getSavedConsent = () => {
   try {
     return localStorage.getItem('as-cookies');
@@ -20,6 +29,7 @@ const getSavedConsent = () => {
     return null;
   }
 };
+
 const setSavedConsent = (val) => {
   try {
     localStorage.setItem('as-cookies', val);
@@ -27,9 +37,13 @@ const setSavedConsent = (val) => {
     // Ignore storage errors
   }
 };
+
 const showBanner = (show) => {
   if (banner) banner.hidden = !show;
+  if (backdrop) backdrop.hidden = !show;
   if (pill) pill.hidden = false;
+  document.documentElement.style.overflow = show ? 'hidden' : '';
+  document.body.style.overflow = show ? 'hidden' : '';
 };
 
 if (banner || pill) {
