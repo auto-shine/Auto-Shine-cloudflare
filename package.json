@@ -6,7 +6,8 @@
   "description": "Postcode-priced booking system for AutoShine that reads and writes an iCloud (Apple) calendar",
   "scripts": {
     "test": "node --test \"test/*.test.js\"",
-    "test-email": "node scripts/send-test-email.mjs"
+    "test-email": "node scripts/send-test-email.mjs",
+    "build:area-prices": "node scripts/build-area-prices.mjs"
   },
   "dependencies": {
     "tsdav": "^2.1.5"
