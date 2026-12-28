@@ -17,6 +17,9 @@ CREATE TABLE IF NOT EXISTS bookings (
   total_price INTEGER NOT NULL,
   notes TEXT,
   add_ons TEXT,
+  source TEXT NOT NULL DEFAULT 'online',
+  review_status TEXT NOT NULL DEFAULT 'not_ready',
+  calendar_sync_status TEXT NOT NULL DEFAULT 'unknown',
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

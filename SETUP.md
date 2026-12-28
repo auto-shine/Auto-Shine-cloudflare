@@ -1,7 +1,7 @@
-# AutoShine: Cloudflare booking setup
+# AutoShine: Cloudflare Pages setup
 
-The site now runs on Cloudflare Pages, not Netlify. The Netlify instructions below
-are historical and must not be used for the current site.
+The production site runs on Cloudflare Pages. Follow the current Cloudflare
+instructions in this file.
 
 ## Booking notifications
 
@@ -33,6 +33,41 @@ environment (and separately for preview if needed):
   The sender domain is `notifications.auto-shine.co.uk`; the receiving inbox remains
   `jake@auto-shine.co.uk`. Verify the sender domain in Resend and make sure the key has
   sending access. Configure the preview secret separately before testing the form there.
+
+## Admin dashboard
+
+The mobile-first dashboard is served at `/admin`. It shows Apple `Work` calendar
+events alongside D1 bookings, adds manual WhatsApp bookings to that calendar, and
+prepares review messages for you to check and send yourself. It does not send email
+or WhatsApp messages automatically. Opening a draft does not prove that it was sent.
+
+Do not deploy the dashboard until each production prerequisite below is verified:
+
+1. In Cloudflare Access, verify an application protects `/admin*` and `/api/admin*`
+   on every public website hostname, with an allow rule limited to
+   `jake@auto-shine.co.uk`. The app also checks the signed Access JWT itself; missing
+   settings or an invalid JWT deny access, including on alternate Pages origins.
+2. Set these non-secret variables in the Cloudflare Pages production environment:
+   - `ADMIN_ACCESS_ISSUER`: the exact HTTPS Cloudflare Access team issuer, for example
+     `https://your-team.cloudflareaccess.com`.
+   - `ADMIN_ACCESS_AUD`: the Access application's Audience (AUD) tag, not its name.
+   The code additionally allows only `jake@auto-shine.co.uk`. Configure preview
+   variables separately if you intend to use preview deployments.
+3. Apply the dashboard migration to the existing remote D1 database before deploying:
+   `npx wrangler d1 migrations apply auto-shine-bookings --remote`
+   Do not apply this migration to a database already created from the updated
+   `schema.sql`; it adds columns that schema already contains.
+4. Verify the existing Apple calendar variables and `APPLE_APP_SPECIFIC_PASSWORD`
+   secret work in production. A quick-add saves the booking first; if Apple's
+   calendar write then fails, it reports the error and offers a retry with a stable
+   event ID to avoid duplicate calendar entries.
+5. Confirm the Google review URL in `public/admin/index.html` is the correct business
+   review page before sending drafts. No customer data is included in the static page.
+
+After these checks, deploy through the existing Cloudflare Pages project and test
+with a clearly identified test booking. Confirm it appears in both D1 and the `Work`
+calendar, then remove the test booking/event. Do not treat the dashboard as protected
+until the Access app and server-side JWT checks have both been verified.
 
 ### Ntfy me phone alerts
 
@@ -82,87 +117,3 @@ also mentioned in the owner email if email succeeds. Check Cloudflare Pages func
 logs for `Calendar write failed` or `Booking email failed` and the booking ID.
 If a calendar write failed, check the calendar before adding the event manually:
 a network error can occur after Apple has accepted it.
-
-## Historical Netlify instructions (not for the current site)
-
-## What's in this folder
-- `public/`            → YOUR WEBSITE (all your pages, css, js, images). Unchanged except two things:
-                         a new "Book Online" link in the menu of every page, and the new page `public/book.html` (shows at /book).
-                         `public/sitemap.xml` also lists /book.
-- `netlify/functions/` → the booking brain (price, availability, book)
-- `lib/`               → the logic. **`lib/config.js` holds every price, zone, job length and opening hour.**
-- `netlify.toml`       → Netlify settings. Your headers and redirects are kept exactly as they were.
-- `package.json`       → needs one library (tsdav) to talk to iCloud
-- `test/`              → automated tests (`npm test`)
-
-## A. One-off setup on Apple (5 minutes)
-1. appleid.apple.com → Sign-In and Security → App-Specific Passwords → "+" → name it `AutoShine booking`. Copy the password.
-2. In Apple Calendar create an iCloud calendar named exactly `Work`.
-   Bookings are written there, and anything in it blocks those times (add "Day off" all-day events to block days).
-
-## B. Add your calendar details to Netlify
-Netlify → your site → Site configuration → Environment variables → Add a variable:
-| Key                    | Value                                  |
-|------------------------|----------------------------------------|
-| ICLOUD_USERNAME        | your Apple ID email                    |
-| ICLOUD_APP_PASSWORD    | the app-specific password from step A1 |
-| ICLOUD_CALENDAR_NAME   | Work                                   |
-| ICLOUD_BUSY_CALENDARS  | (optional) Work,Home  ← calendars that should block availability |
-| RESEND_API_KEY         | your Resend key for instant booking emails, see "Alerts you get" below |
-| ALERT_EMAIL_TO         | the email address that should receive booking alerts |
-| NTFY_TOPIC             | (optional, not needed if you use email) phone-push topic name |
-Never put these in any file.
-
-## C. Deploy (on your computer)
-1. Install Node.js (the LTS version) from nodejs.org.
-2. Open Terminal (Mac) or Command Prompt (Windows) **inside this folder**, then run these one at a time:
-       npm install
-       npm install -g netlify-cli
-       netlify login
-       netlify link          (choose your existing AutoShine site)
-3. Preview first (does not touch your live site):
-       netlify deploy
-   Open the "Website draft URL" it prints. Check your site looks normal and /book loads.
-4. Go live:
-       netlify deploy --prod
-
-## D. Test with a real booking
-1. On your phone open www.auto-shine.co.uk/book
-2. Kenilworth postcode → check the price. Try one ~15 miles away and one ~25 miles away → price should rise.
-3. Make a test booking → it should appear in your Work calendar within seconds.
-4. Reload /book → that time should now be gone.
-5. Delete the test booking from your calendar.
-If a booking fails: Netlify → Logs → Functions → `book` shows the reason. Send it to Claude.
-
-## Alerts you get
-- **In your calendar:** every booking has two alerts: 6pm the evening before, and 1 hour before the start. (Apple Calendar
-  never pings you when something is added to your own calendar. People it is shared with are notified; you aren't.)
-
-- **Instant EMAIL for every new booking (recommended):** the email has the customer's name, phone, address, car, price,
-  date/time and notes, and you can hit Reply to answer the customer directly.
-  1. Go to **resend.com** and sign up (free) with the email address where you want the alerts. Choose an inbox you
-     check on your phone. Confirm the verification email they send you.
-  2. In Resend: **API Keys -> Create API Key**. Name it `AutoShine`, permission "Sending access", then Create.
-     Copy the key (starts with `re_`). Resend only shows it once.
-  3. In the command window, inside this folder, run these two (use your own key and email, keep the quote marks):
-         netlify env:set RESEND_API_KEY "re_xxxxxxxx"
-         netlify env:set ALERT_EMAIL_TO "you@example.com"
-     IMPORTANT: ALERT_EMAIL_TO must be the SAME address you signed up to Resend with. Resend's free test sender can only
-     deliver to that one address. (To send to other addresses later you verify your own domain in Resend.)
-  4. Test it without making a booking:  `netlify dev:exec node scripts/send-test-email.mjs`
-     It prints SENT or tells you why not. Check your inbox AND junk folder. If it lands in junk, mark it "Not junk".
-  5. `netlify deploy`, make a test booking on the draft link, check the email arrives, then `netlify deploy --prod`.
-  The email is also logged in Netlify (Logs -> Functions -> `book`) if anything goes wrong: look for "Booking email not sent".
-
-- **Phone push via ntfy (optional, not needed if you use email):** set `NTFY_TOPIC` to a long random topic name and
-  subscribe to it in the ntfy app. Topics on ntfy.sh are public to anyone who knows the name, so these messages never include
-  the customer's name, phone or street address. To switch it off: `netlify env:unset NTFY_TOPIC`.
-
-## Things to know
-- Your site was originally produced by a builder that ran `node build.mjs`. That script wasn't in the files supplied,
-  so `netlify.toml` now just publishes the ready-made `public/` folder. **From now on THIS folder is your master copy.**
-  If you ever publish again from the old builder it will overwrite the booking page, so don't.
-- To change prices, zones, job lengths, opening hours or notice: edit `lib/config.js`, run `npm test`, then `netlify deploy --prod`.
-- Customers don't get an automatic confirmation message (the booking appears in your calendar and on screen), and
-  can't cancel online. Both can be added later.
-- Change the evening-before alert time in `lib/ics.js` (`eveningBeforeHour`, default 18).

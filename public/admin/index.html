@@ -1,78 +1,941 @@
 <!doctype html>
 <html lang="en-GB">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1115">
   <title>AutoShine Admin</title>
   <style>
-    body { font-family: Arial, sans-serif; background:#0f1115; color:#fff; }
-    table { width:100%; border-collapse: collapse; margin-top: 20px; }
-    th, td { border:1px solid #2a3747; padding: 12px; text-align:left; }
-    button { padding: 8px 12px; border:none; border-radius: 6px; cursor: pointer; }
-    .approve { background:#2fbf71; color:white; }
-    .decline { background:#d64545; color:white; }
+    :root {
+      color-scheme: dark;
+      --canvas: #0f1115;
+      --panel: #161920;
+      --panel-raised: #1c212a;
+      --ink: #f3f4f6;
+      --muted: #9ca3af;
+      --line: rgba(28, 117, 188, .27);
+      --blue: #1c75bc;
+      --blue-light: #7db8ea;
+      --blue-soft: rgba(28, 117, 188, .16);
+      --green: #73d49a;
+      --green-soft: rgba(45, 154, 91, .16);
+      --amber: #e3b65e;
+      --amber-soft: rgba(227, 182, 94, .14);
+      --red: #f09b9b;
+      --red-soft: rgba(202, 63, 63, .14);
+      --shadow: 0 10px 28px rgba(0, 0, 0, .22);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); }
+    button, input, select, textarea { font: inherit; }
+    button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 3px solid var(--blue-light);
+      outline-offset: 3px;
+    }
+    button { color: inherit; }
+    .layout { min-height: 100vh; }
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 3;
+      display: flex;
+      width: 224px;
+      flex-direction: column;
+      padding: 26px 15px 18px;
+      border-right: 1px solid var(--line);
+      background: var(--panel);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 10px 30px; }
+    .brand-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border-radius: 12px;
+      background: var(--blue);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 850;
+      letter-spacing: -.08em;
+    }
+    .brand-name { font-size: 17px; font-weight: 790; letter-spacing: -.045em; }
+    .brand-name span { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; }
+    .nav-label { padding: 0 11px 9px; color: #737b88; font-size: 10px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    .nav { display: grid; gap: 5px; }
+    .nav button {
+      display: flex;
+      min-height: 46px;
+      align-items: center;
+      gap: 12px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: #d1d5db;
+      cursor: pointer;
+      text-align: left;
+      font-size: 13px;
+      font-weight: 650;
+    }
+    .nav button:hover { background: var(--panel-raised); color: var(--ink); }
+    .nav button[aria-current="page"] { background: var(--blue-soft); color: var(--blue-light); }
+    .nav-icon { display: inline-grid; width: 20px; place-items: center; font-size: 17px; line-height: 1; }
+    .nav-count { margin-left: auto; padding: 2px 7px; border-radius: 99px; background: var(--amber-soft); color: var(--amber); font-size: 10px; font-weight: 750; }
+    .sidebar-bottom { margin-top: auto; }
+    .calendar-note { margin: 0 5px 13px; padding: 13px; border: 1px solid var(--line); border-radius: 12px; }
+    .calendar-note strong { display: block; font-size: 12px; }
+    .calendar-note p { margin: 5px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .connection-dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--amber); }
+    .connection-dot.ready { background: var(--green); }
+    main { max-width: 1360px; margin-left: 224px; padding: 33px clamp(22px, 4vw, 58px) 60px; }
+    .topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 23px; }
+    .eyebrow { margin: 0 0 8px; color: var(--blue-light); font-size: 11px; font-weight: 760; letter-spacing: .105em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(26px, 3vw, 34px); font-weight: 760; letter-spacing: -.055em; line-height: 1.15; }
+    .date-line { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+    .top-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 9px; }
+    .button {
+      display: inline-flex;
+      min-height: 44px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 0 15px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--panel);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      transition: background .15s, border-color .15s;
+    }
+    .button:hover { border-color: rgba(125, 184, 234, .55); background: var(--panel-raised); }
+    .button-primary { border-color: var(--blue); background: var(--blue); color: #fff; }
+    .button-primary:hover { border-color: #2486d4; background: #2486d4; }
+    .button-small { min-height: 38px; padding: 0 11px; font-size: 11px; }
+    .button-quiet { border-color: transparent; background: transparent; color: var(--blue-light); }
+    .button-danger { border-color: rgba(240, 155, 155, .25); color: var(--red); }
+    .button:disabled { opacity: .48; cursor: not-allowed; }
+    .system-alert {
+      margin: 0 0 17px;
+      padding: 13px 15px;
+      border: 1px solid rgba(240, 155, 155, .3);
+      border-radius: 12px;
+      background: var(--red-soft);
+      color: #ffd2d2;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .system-alert[hidden] { display: none; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin-bottom: 20px; }
+    .stat-card, .panel { border: 1px solid var(--line); border-radius: 15px; background: var(--panel); box-shadow: var(--shadow); }
+    .stat-card { min-height: 118px; padding: 16px 18px; }
+    .stat-label { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 11px; font-weight: 620; }
+    .stat-icon { display: grid; width: 27px; height: 27px; place-items: center; border-radius: 8px; background: var(--blue-soft); color: var(--blue-light); font-size: 14px; }
+    .stat-value { display: flex; align-items: baseline; gap: 7px; margin-top: 12px; font-size: 27px; font-weight: 770; letter-spacing: -.055em; }
+    .stat-foot { margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, .85fr); align-items: start; gap: 16px; }
+    .column { display: grid; gap: 16px; min-width: 0; }
+    .panel { overflow: hidden; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 19px 15px; }
+    .panel-title { margin: 0; font-size: 15px; font-weight: 740; letter-spacing: -.025em; }
+    .panel-subtitle { margin: 4px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .agenda { padding: 0 16px 13px; }
+    .agenda-day { padding: 12px 3px 7px; border-top: 1px solid rgba(255,255,255,.07); color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
+    .agenda-job { display: grid; grid-template-columns: 52px 3px minmax(0,1fr) auto; align-items: stretch; gap: 11px; padding: 12px 3px; border-top: 1px solid rgba(255,255,255,.07); }
+    .agenda-job.calendar-event .agenda-info { grid-column: 3 / span 2; }
+    .agenda-time { padding-top: 2px; color: #d1d5db; font-size: 11px; font-weight: 710; white-space: nowrap; }
+    .agenda-stripe { align-self: stretch; min-height: 39px; border-radius: 99px; background: var(--blue); }
+    .agenda-stripe.requested { background: var(--amber); }
+    .agenda-info { min-width: 0; }
+    .agenda-name { overflow: hidden; margin: 0; font-size: 12px; font-weight: 720; text-overflow: ellipsis; white-space: nowrap; }
+    .agenda-description { overflow: hidden; margin: 4px 0 0; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .agenda-price { align-self: start; padding-top: 2px; color: #d1d5db; font-size: 11px; font-weight: 730; white-space: nowrap; }
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+    .tag { display: inline-flex; min-height: 20px; align-items: center; padding: 2px 7px; border-radius: 99px; background: var(--panel-raised); color: #d1d5db; font-size: 9px; font-weight: 700; white-space: nowrap; }
+    .tag-whatsapp { background: #183227; color: #75d99b; }
+    .tag-online { background: var(--blue-soft); color: var(--blue-light); }
+    .tag-requested { background: var(--amber-soft); color: var(--amber); }
+    .tag-confirmed { background: var(--green-soft); color: var(--green); }
+    .tag-completed { background: var(--blue-soft); color: var(--blue-light); }
+    .tag-error { background: var(--red-soft); color: var(--red); }
+    .empty-state { padding: 18px 4px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .booking-list { padding: 0 17px 12px; }
+    .booking-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 10px; align-items: center; padding: 14px 2px; border-top: 1px solid rgba(255,255,255,.07); }
+    .booking-main { display: flex; min-width: 0; align-items: center; gap: 10px; }
+    .avatar { display: grid; width: 35px; height: 35px; flex: 0 0 auto; place-items: center; border-radius: 11px; background: var(--panel-raised); color: #b7d8f2; font-size: 11px; font-weight: 780; }
+    .booking-copy { min-width: 0; }
+    .booking-copy strong { display: block; overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .booking-copy span { display: block; overflow: hidden; margin-top: 4px; color: var(--muted); font-size: 10px; line-height: 1.45; text-overflow: ellipsis; }
+    .booking-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .booking-side { display: grid; justify-items: end; gap: 6px; }
+    .booking-side strong { font-size: 11px; }
+    .booking-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+    .status { display: inline-flex; align-items: center; gap: 5px; color: #d1d5db; font-size: 9px; font-weight: 720; white-space: nowrap; }
+    .status::before { width: 6px; height: 6px; border-radius: 50%; background: var(--amber); content: ""; }
+    .status.confirmed::before { background: var(--green); }
+    .status.completed::before { background: var(--blue-light); }
+    .booking-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 18px 13px; }
+    .filter-select { min-height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--canvas); color: var(--ink); font-size: 11px; }
+    .review-item { padding: 14px 0; border-top: 1px solid rgba(255,255,255,.07); }
+    .review-person { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .review-person strong { font-size: 12px; }
+    .review-item p { margin: 5px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .review-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+    .review-link { color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
+    .review-link a { color: var(--blue-light); }
+    .screen { display: none; }
+    .screen.active { display: block; }
+    .screen-stack { display: grid; gap: 15px; }
+    .reviews-intro { padding: 19px; border: 1px solid var(--line); border-radius: 15px; background: var(--panel); }
+    .reviews-intro h2 { margin: 0; font-size: 17px; letter-spacing: -.03em; }
+    .reviews-intro p { margin: 6px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 10;
+      max-width: min(390px, calc(100vw - 32px));
+      padding: 13px 16px;
+      border: 1px solid rgba(125,184,234,.35);
+      border-radius: 12px;
+      background: var(--panel);
+      box-shadow: 0 12px 40px rgba(0,0,0,.42);
+      color: #d6e8f6;
+      font-size: 12px;
+      line-height: 1.5;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity .18s, transform .18s;
+    }
+    .toast.visible { opacity: 1; transform: translateY(0); }
+    dialog {
+      width: min(540px, calc(100vw - 28px));
+      max-height: min(88vh, 760px);
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--panel);
+      color: var(--ink);
+      box-shadow: 0 22px 80px rgba(0,0,0,.5);
+    }
+    dialog::backdrop { background: rgba(0,0,0,.68); backdrop-filter: blur(2px); }
+    .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 18px 19px 14px; border-bottom: 1px solid var(--line); }
+    .dialog-head h2 { margin: 0; font-size: 16px; letter-spacing: -.025em; }
+    .dialog-head p { margin: 5px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .icon-button { display: grid; width: 36px; height: 36px; flex: 0 0 auto; place-items: center; border: 0; border-radius: 9px; background: var(--panel-raised); cursor: pointer; font-size: 18px; }
+    .dialog-body { max-height: calc(88vh - 140px); overflow-y: auto; padding: 15px 19px; }
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
+    .field { display: grid; min-width: 0; gap: 5px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { color: #d1d5db; font-size: 10px; font-weight: 680; }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 11px;
+      border: 1px solid rgba(255,255,255,.17);
+      border-radius: 9px;
+      background: var(--canvas);
+      color: var(--ink);
+      font-size: 13px;
+    }
+    .field textarea { min-height: 80px; resize: vertical; }
+    .field-note { margin: 10px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 19px 17px; border-top: 1px solid var(--line); }
+    .source-label { display: inline-flex; align-items: center; gap: 7px; margin-top: 2px; color: var(--muted); font-size: 10px; }
+    .mobile-nav { display: none; }
+    @media (max-width: 1050px) {
+      main { padding-right: 24px; padding-left: 24px; }
+      .content-grid { grid-template-columns: minmax(0,1.25fr) minmax(260px,.8fr); gap: 13px; }
+      .stats { gap: 10px; }
+      .stat-card { padding: 14px; }
+    }
+    @media (max-width: 820px) {
+      .sidebar { width: 190px; }
+      main { margin-left: 190px; padding: 26px 19px 45px; }
+      .stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .content-grid { grid-template-columns: 1fr; }
+      .secondary-column { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; }
+    }
+    @media (max-width: 620px) {
+      .sidebar { display: none; }
+      main { max-width: none; margin: 0; padding: 21px 14px calc(92px + env(safe-area-inset-bottom)); }
+      .topbar { align-items: flex-start; margin-bottom: 16px; }
+      h1 { font-size: 27px; }
+      .date-line { font-size: 11px; }
+      .top-actions { display: none; }
+      .stats { gap: 8px; margin-bottom: 13px; }
+      .stat-card { min-height: 101px; padding: 12px; border-radius: 13px; }
+      .stat-label { font-size: 10px; }
+      .stat-icon { width: 24px; height: 24px; }
+      .stat-value { margin-top: 9px; font-size: 24px; }
+      .stat-foot { font-size: 9px; }
+      .content-grid, .column, .secondary-column, .screen-stack { gap: 11px; }
+      .secondary-column { grid-template-columns: 1fr; }
+      .panel { border-radius: 13px; }
+      .panel-head { padding: 15px 14px 12px; }
+      .panel-title { font-size: 14px; }
+      .agenda { padding: 0 11px 9px; }
+      .agenda-day { padding: 10px 3px 7px; font-size: 9px; }
+      .agenda-job { grid-template-columns: 46px 3px minmax(0,1fr) auto; gap: 8px; padding: 11px 2px; }
+      .agenda-time, .agenda-price { font-size: 10px; }
+      .agenda-name { font-size: 11px; }
+      .agenda-description { font-size: 9px; }
+      .tag { min-height: 19px; padding: 2px 6px; font-size: 8px; }
+      .booking-list { padding: 0 12px 9px; }
+      .booking-row { grid-template-columns: minmax(0,1fr); gap: 8px; padding: 12px 1px; }
+      .booking-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; padding-left: 45px; }
+      .booking-actions { justify-content: flex-start; padding-left: 45px; }
+      .booking-copy strong { font-size: 11px; }
+      .booking-copy span { font-size: 9px; }
+      .avatar { width: 32px; height: 32px; }
+      .mobile-nav {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 4;
+        display: grid;
+        grid-template-columns: repeat(4,1fr);
+        gap: 3px;
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+        border-top: 1px solid var(--line);
+        background: rgba(15,17,21,.97);
+        box-shadow: 0 -7px 24px rgba(0,0,0,.35);
+        backdrop-filter: blur(12px);
+      }
+      .mobile-nav button {
+        display: grid;
+        min-height: 55px;
+        place-items: center;
+        align-content: center;
+        gap: 4px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 9px;
+        font-weight: 670;
+      }
+      .mobile-nav button[aria-current="page"] { background: var(--blue-soft); color: var(--blue-light); }
+      .mobile-nav .nav-icon { font-size: 17px; }
+      .add-icon { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 9px; background: var(--blue); color: #fff; font-size: 19px; }
+      .toast { right: 12px; bottom: calc(78px + env(safe-area-inset-bottom)); left: 12px; max-width: none; }
+      .dialog-body { padding: 13px 14px; }
+      .dialog-head { padding: 16px 14px 12px; }
+      .dialog-actions { padding: 11px 14px 14px; }
+    }
+    @media (max-width: 390px) {
+      .fields { grid-template-columns: 1fr; }
+      .field.full { grid-column: 1; }
+      .button-small { padding: 0 9px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
   </style>
 </head>
 <body>
-  <h1>Booking Requests</h1>
-  <div id="bookings"></div>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">AS</div>
+        <div class="brand-name">AutoShine<span>Studio admin</span></div>
+      </div>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav">
+        <button type="button" data-screen="overview" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span>Overview</button>
+        <button type="button" data-screen="bookings"><span class="nav-icon" aria-hidden="true">▤</span>Bookings<span class="nav-count" id="nav-requests">0</span></button>
+        <button type="button" data-screen="reviews"><span class="nav-icon" aria-hidden="true">☆</span>Review follow-up</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="calendar-note">
+          <strong><span class="connection-dot" id="calendar-dot"></span>Apple Work calendar</strong>
+          <p id="calendar-status">Checking calendar settings…</p>
+        </div>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div>
+          <p class="eyebrow" id="date-label"></p>
+          <h1 id="page-title">Today at AutoShine</h1>
+          <p class="date-line" id="page-subtitle">Your bookings and follow-ups, in one place.</p>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="button" data-screen="bookings">All bookings</button>
+          <button type="button" class="button button-primary" data-open-quick-add>＋ Add a job</button>
+        </div>
+      </header>
+
+      <div id="system-alert" class="system-alert" role="alert" hidden></div>
+
+      <section class="screen active" id="screen-overview" aria-label="Overview">
+        <div class="stats">
+          <article class="stat-card"><div class="stat-label">Jobs today<span class="stat-icon" aria-hidden="true">▤</span></div><div class="stat-value" id="stat-today">—</div><div class="stat-foot">From your booking records</div></article>
+          <article class="stat-card"><div class="stat-label">To confirm<span class="stat-icon" aria-hidden="true">◷</span></div><div class="stat-value" id="stat-requests">—</div><div class="stat-foot">Requests awaiting your reply</div></article>
+          <article class="stat-card"><div class="stat-label">This week<span class="stat-icon" aria-hidden="true">◫</span></div><div class="stat-value" id="stat-week">—</div><div class="stat-foot">Jobs in the next 7 days</div></article>
+          <article class="stat-card"><div class="stat-label">Reviews to ask<span class="stat-icon" aria-hidden="true">☆</span></div><div class="stat-value" id="stat-reviews">—</div><div class="stat-foot">Completed jobs needing follow-up</div></article>
+        </div>
+
+        <div class="content-grid">
+          <div class="column">
+            <section class="panel" aria-labelledby="agenda-title">
+              <div class="panel-head">
+                <div><h2 class="panel-title" id="agenda-title">Your agenda</h2><p class="panel-subtitle">Upcoming jobs saved with your business calendar</p></div>
+                <button type="button" class="button button-small" data-screen="bookings">Bookings →</button>
+              </div>
+              <div class="agenda" id="agenda-list"><p class="empty-state">Loading your bookings…</p></div>
+            </section>
+            <section class="panel" aria-labelledby="requests-title">
+              <div class="panel-head">
+                <div><h2 class="panel-title" id="requests-title">Booking requests</h2><p class="panel-subtitle">Online requests that still need confirmation</p></div>
+                <button type="button" class="button button-quiet button-small" data-screen="bookings">See all →</button>
+              </div>
+              <div class="booking-list" id="request-list"><p class="empty-state">Loading…</p></div>
+            </section>
+          </div>
+          <div class="column secondary-column">
+            <section class="panel" aria-labelledby="followup-title">
+              <div class="panel-head">
+                <div><h2 class="panel-title" id="followup-title">Review follow-up</h2><p class="panel-subtitle">A personal thank-you goes a long way</p></div>
+                <span class="tag tag-completed" id="review-count">0 to ask</span>
+              </div>
+              <div class="booking-list" id="overview-reviews"><p class="empty-state">Loading…</p></div>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><div><h2 class="panel-title">Quick-add a job</h2><p class="panel-subtitle">For bookings made in WhatsApp</p></div><span class="tag tag-whatsapp">WhatsApp</span></div>
+              <div class="booking-list">
+                <p class="panel-subtitle">Add the appointment to your booking list and Apple Work calendar. Any calendar conflict will be shown before it is saved.</p>
+                <button type="button" class="button button-primary button-small" data-open-quick-add style="margin-top:12px">＋ Add a WhatsApp job</button>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="screen-bookings" aria-label="Bookings">
+        <section class="panel">
+          <div class="panel-head">
+            <div><h2 class="panel-title">All bookings</h2><p class="panel-subtitle">Requests, confirmed jobs and completed work</p></div>
+            <button type="button" class="button button-primary button-small" data-open-quick-add>＋ Add a job</button>
+          </div>
+          <div class="booking-tools">
+            <label for="booking-filter" class="panel-subtitle">Show</label>
+            <select id="booking-filter" class="filter-select" aria-label="Filter bookings">
+              <option value="all">All bookings</option>
+              <option value="requested">Needs confirmation</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="completed">Completed</option>
+            </select>
+            <span class="panel-subtitle" id="booking-count"></span>
+            <button type="button" class="button button-small button-quiet" id="refresh-bookings">Refresh</button>
+          </div>
+          <div class="booking-list" id="all-bookings"><p class="empty-state">Loading your bookings…</p></div>
+        </section>
+      </section>
+
+      <section class="screen screen-stack" id="screen-reviews" aria-label="Review follow-up">
+        <div class="reviews-intro">
+          <h2>Make the follow-up feel personal</h2>
+          <p>Choose email or WhatsApp, review the prefilled draft, then send it yourself. AutoShine does not send messages automatically or connect to your WhatsApp account.</p>
+          <p class="review-link">Google review link: <a href="https://g.page/r/CdZH36fxZ57eEAE/review" target="_blank" rel="noopener noreferrer">Open review page</a></p>
+        </div>
+        <section class="panel">
+          <div class="panel-head"><div><h2 class="panel-title">Ready to follow up</h2><p class="panel-subtitle">Completed jobs not yet marked as asked</p></div></div>
+          <div class="booking-list" id="all-reviews"><p class="empty-state">Loading…</p></div>
+        </section>
+      </section>
+    </main>
+
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <button type="button" data-screen="overview" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span><span>Today</span></button>
+      <button type="button" data-screen="bookings"><span class="nav-icon" aria-hidden="true">▤</span><span>Bookings</span></button>
+      <button type="button" data-screen="reviews"><span class="nav-icon" aria-hidden="true">☆</span><span>Reviews</span></button>
+      <button type="button" data-open-quick-add><span class="add-icon" aria-hidden="true">＋</span><span>Add job</span></button>
+    </nav>
+  </div>
+
+  <dialog id="quick-dialog" aria-labelledby="quick-title">
+    <form id="quick-form">
+      <div class="dialog-head">
+        <div><h2 id="quick-title">Add a WhatsApp job</h2><p>Save a confirmed appointment to the booking list and Apple Work calendar.</p></div>
+        <button type="button" class="icon-button" data-close-dialog aria-label="Close">×</button>
+      </div>
+      <div class="dialog-body">
+        <div class="fields">
+          <div class="field full"><label for="job-customer">Customer name</label><input id="job-customer" name="customerName" autocomplete="name" maxlength="100" required></div>
+          <div class="field"><label for="job-phone">Phone for WhatsApp (optional)</label><input id="job-phone" name="phone" type="tel" autocomplete="tel" maxlength="40"></div>
+          <div class="field"><label for="job-email">Email for review follow-up (optional)</label><input id="job-email" name="email" type="email" autocomplete="email" maxlength="254"></div>
+          <div class="field full"><label for="job-service">Service</label>
+            <select id="job-service" name="serviceCode" required>
+              <option value="EFD">Essential Full Detail</option>
+              <option value="DCD">Deep Clean Detail</option>
+              <option value="PC1">Paint Correction Stage 1</option>
+              <option value="PC2">Paint Correction Stage 2</option>
+              <option value="CC">Ceramic Coating</option>
+              <option value="ENGINE">Engine Bay Detail</option>
+              <option value="HL">Headlight Restoration</option>
+              <option value="HLUV">Headlight Restoration + UV Coating</option>
+            </select>
+          </div>
+          <div class="field"><label for="job-size">Vehicle size</label>
+            <select id="job-size" name="size" required><option value="S">Small</option><option value="M" selected>Medium</option><option value="L">Large</option></select>
+          </div>
+          <div class="field"><label for="job-price">Agreed price (£)</label><input id="job-price" name="price" type="number" min="0" max="10000" step="1" inputmode="numeric" required></div>
+          <div class="field"><label for="job-date">Date</label><input id="job-date" name="date" type="date" required></div>
+          <div class="field"><label for="job-time">Start time</label><input id="job-time" name="time" type="time" required></div>
+          <div class="field"><label for="job-vehicle">Vehicle (optional)</label><input id="job-vehicle" name="vehicle" maxlength="120" placeholder="e.g. Blue Ford Fiesta"></div>
+          <div class="field"><label for="job-postcode">Postcode (optional)</label><input id="job-postcode" name="postcode" maxlength="20" autocomplete="postal-code"></div>
+          <div class="field full"><label for="job-notes">Notes (optional)</label><textarea id="job-notes" name="notes" maxlength="1000"></textarea></div>
+        </div>
+        <p class="source-label">Source <span class="tag tag-whatsapp">WhatsApp</span></p>
+        <p class="field-note">The dashboard checks your Work calendar for a conflict before saving. Review messages remain drafts for you to inspect and send manually.</p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="button" data-close-dialog>Cancel</button>
+        <button type="submit" class="button button-primary" id="save-job">Save to Work calendar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="compose-dialog" aria-labelledby="compose-title">
+    <div class="dialog-head">
+      <div><h2 id="compose-title">Review this message</h2><p id="compose-description">Edit the draft before opening your email or WhatsApp app.</p></div>
+      <button type="button" class="icon-button" data-close-dialog aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <div class="field" id="compose-recipient-wrap"><label for="compose-recipient">To</label><input id="compose-recipient" type="email" autocomplete="off"></div>
+      <div class="field"><label for="compose-message">Message</label><textarea id="compose-message"></textarea></div>
+      <p class="field-note">Opening the draft does not mean it was sent. You review and send it yourself.</p>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="button" data-close-dialog>Cancel</button>
+      <button type="button" class="button button-primary" id="compose-open">Open draft</button>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
-    async function loadBookings() {
-      const res = await fetch('/api/admin/bookings?status=pending');
-      const data = await res.json();
-      const container = document.getElementById('bookings');
+    const REVIEW_URL = "https://g.page/r/CdZH36fxZ57eEAE/review";
+    const LONDON = "Europe/London";
+    const bookings = [];
+    const calendarEvents = [];
+    let activeReview = null;
+    let composeChannel = "email";
+    let toastTimer;
 
-      if (!data.bookings || !data.bookings.length) {
-        container.innerHTML = '<p>No pending bookings.</p>';
+    const byId = (id) => document.getElementById(id);
+    const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+    const normalizedStatus = (status) => status === "pending" ? "requested" : status === "approved" ? "confirmed" : status;
+    const statusLabels = { requested: "Needs confirmation", confirmed: "Confirmed", completed: "Completed" };
+    const statusClass = (status) => `status ${escapeHtml(normalizedStatus(status))}`;
+    const sourceLabel = (job) => job.source === "whatsapp" ? "WhatsApp" : "Online";
+    const sourceClass = (job) => job.source === "whatsapp" ? "tag-whatsapp" : "tag-online";
+    const sortJobs = (items) => [...items].sort((a, b) => String(a.booking_start).localeCompare(String(b.booking_start)));
+
+    function londonDateKey(date = new Date()) {
+      const parts = new Intl.DateTimeFormat("en-GB", { timeZone: LONDON, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(date);
+      const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+      return `${values.year}-${values.month}-${values.day}`;
+    }
+    function addDays(dateKey, days) {
+      const [year, month, day] = dateKey.split("-").map(Number);
+      return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+    }
+    function dateObject(dateKey) { return new Date(`${dateKey}T12:00:00Z`); }
+    function formatDate(dateKey, options = { day: "numeric", month: "short" }) {
+      return dateObject(dateKey).toLocaleDateString("en-GB", { ...options, timeZone: LONDON });
+    }
+    function formatTime(value) {
+      const match = /^([0-2]\d):([0-5]\d)$/.exec(String(value || ""));
+      if (!match) return "Time not set";
+      const hour = Number(match[1]);
+      return `${hour % 12 || 12}${Number(match[2]) ? `:${match[2]}` : ""}${hour >= 12 ? "pm" : "am"}`;
+    }
+    function initials(name) {
+      return String(name || "?").trim().split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("").toUpperCase();
+    }
+    function displayStatus(job) {
+      const status = normalizedStatus(job.status);
+      return statusLabels[status] || status;
+    }
+    function needsReview(job) {
+      return normalizedStatus(job.status) === "completed" && job.review_status !== "asked";
+    }
+    function showToast(message) {
+      const toast = byId("toast");
+      toast.textContent = message;
+      toast.classList.add("visible");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("visible"), 4300);
+    }
+    function showAlert(message) {
+      const alert = byId("system-alert");
+      alert.textContent = message;
+      alert.hidden = !message;
+    }
+    function setCalendarStatus(configured, available = configured) {
+      byId("calendar-dot").classList.toggle("ready", configured && available);
+      byId("calendar-status").textContent = !configured
+        ? "Calendar settings need attention before jobs can be added."
+        : available
+          ? "Apple Work calendar is connected. Its events appear in the agenda."
+          : "Apple Work calendar could not be read. Quick-add needs it to respond.";
+    }
+
+    function agendaItem(job) {
+      const status = normalizedStatus(job.status);
+      const vehicle = job.car_details ? ` · ${job.car_details}` : "";
+      return `<article class="agenda-job">
+        <div class="agenda-time">${escapeHtml(formatTime(job.booking_time))}</div>
+        <div class="agenda-stripe ${status === "requested" ? "requested" : ""}"></div>
+        <div class="agenda-info">
+          <p class="agenda-name">${escapeHtml(job.customer_name)}</p>
+          <p class="agenda-description">${escapeHtml(job.service_name)}${escapeHtml(vehicle)}</p>
+          <div class="tags"><span class="tag ${sourceClass(job)}">${escapeHtml(sourceLabel(job))}</span>${status === "requested" ? '<span class="tag tag-requested">Confirm</span>' : ""}</div>
+        </div>
+        <div class="agenda-price">£${escapeHtml(Number(job.total_price || 0).toFixed(0))}</div>
+      </article>`;
+    }
+
+    function londonDateKeyFromIso(value) {
+      const parts = new Intl.DateTimeFormat("en-GB", { timeZone: LONDON, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(value));
+      const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+      return `${values.year}-${values.month}-${values.day}`;
+    }
+
+    function eventTime(value) {
+      return new Intl.DateTimeFormat("en-GB", {
+        timeZone: LONDON,
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23"
+      }).format(new Date(value));
+    }
+
+    function matchesBooking(event) {
+      const uid = String(event.uid || "");
+      const idFromUid = uid.endsWith("@autoshine.co.uk") ? uid.slice(0, -"@autoshine.co.uk".length) : "";
+      if (idFromUid && bookings.some((job) => String(job.id) === idFromUid)) return true;
+      const summary = String(event.summary || "").trim().toLowerCase();
+      const start = Date.parse(event.start);
+      return bookings.some((job) =>
+        summary === `${job.service_name || ""} - ${job.customer_name || ""}`.trim().toLowerCase() &&
+        start === Date.parse(job.booking_start)
+      );
+    }
+
+    function calendarAgendaItem(event) {
+      const label = event.allDay ? "All day" : formatTime(eventTime(event.start));
+      return `<article class="agenda-job calendar-event">
+        <div class="agenda-time">${escapeHtml(label)}</div>
+        <div class="agenda-stripe"></div>
+        <div class="agenda-info">
+          <p class="agenda-name">${escapeHtml(event.summary || "Calendar event")}</p>
+          <p class="agenda-description">Apple Work calendar${event.allDay ? " · All day" : ""}</p>
+          <div class="tags"><span class="tag tag-online">Apple Calendar</span></div>
+        </div>
+      </article>`;
+    }
+
+    function renderAgenda() {
+      const today = londonDateKey();
+      const agenda = byId("agenda-list");
+      const jobs = bookings.filter((job) => job.booking_date >= today && job.booking_date < addDays(today, 7));
+      const externalEvents = calendarEvents.filter((event) => {
+        const date = londonDateKeyFromIso(event.start);
+        return date >= today && date < addDays(today, 7) && !matchesBooking(event);
+      });
+      const items = [
+        ...jobs.map((job) => ({ date: job.booking_date, start: Date.parse(job.booking_start), html: agendaItem(job) })),
+        ...externalEvents.map((event) => ({
+          date: londonDateKeyFromIso(event.start),
+          start: Date.parse(event.start),
+          html: calendarAgendaItem(event),
+        })),
+      ].sort((a, b) => a.start - b.start);
+      if (!items.length) {
+        agenda.innerHTML = '<p class="empty-state">No bookings are scheduled in the next 7 days.</p>';
         return;
       }
-
-      const table = `
-        <table>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Service</th>
-              <th>Date</th>
-              <th>Time</th>
-              <th>Price</th>
-              <th>Phone</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${data.bookings.map(row => `
-              <tr>
-                <td>${row.customer_name}</td>
-                <td>${row.service_name}</td>
-                <td>${row.booking_date}</td>
-                <td>${row.booking_time}</td>
-                <td>£${row.total_price}</td>
-                <td>${row.phone}</td>
-                <td>
-                  <button class="approve" data-id="${row.id}">Approve</button>
-                  <button class="decline" data-id="${row.id}">Decline</button>
-                </td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      `;
-
-      container.innerHTML = table;
-
-      document.querySelectorAll('.approve').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          await fetch('/api/admin/approve', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ bookingId: btn.dataset.id })
-          });
-          loadBookings();
-        });
-      });
+      const dates = [...new Set(items.map((job) => job.date))];
+      agenda.innerHTML = dates.map((date) => {
+        const label = date === today ? "Today" : date === addDays(today, 1) ? "Tomorrow" : formatDate(date, { weekday: "long", day: "numeric", month: "long" });
+        const dayJobs = items.filter((job) => job.date === date);
+        return `<div class="agenda-day">${escapeHtml(label)} · ${escapeHtml(formatDate(date, { day: "numeric", month: "long" }))}</div>${dayJobs.map((job) => job.html).join("")}`;
+      }).join("");
     }
+
+    function bookingRow(job, includeActions = true) {
+      const status = normalizedStatus(job.status);
+      const serviceLine = `${job.service_name || "Service"} · ${formatDate(job.booking_date, { day: "numeric", month: "short" })} at ${formatTime(job.booking_time)}`;
+      const vehicleLine = job.car_details ? ` · ${job.car_details}` : "";
+      let actions = "";
+      if (includeActions && status === "requested") {
+        actions = `<button type="button" class="button button-small" data-update-status="confirmed" data-id="${escapeHtml(job.id)}">Mark confirmed</button>`;
+      } else if (includeActions && status === "confirmed") {
+        actions = `<button type="button" class="button button-small" data-update-status="completed" data-id="${escapeHtml(job.id)}">Mark complete</button>`;
+      }
+      if (includeActions && job.calendar_sync_status === "error") {
+        actions += `<button type="button" class="button button-small button-danger" data-retry-calendar="${escapeHtml(job.id)}">Retry calendar</button>`;
+      }
+      if (includeActions && needsReview(job)) {
+        actions += `<button type="button" class="button button-small button-quiet" data-screen="reviews">Review follow-up</button>`;
+      }
+      const syncTag = job.calendar_sync_status === "error"
+        ? '<span class="tag tag-error">Calendar needs retry</span>'
+        : job.calendar_sync_status === "pending"
+          ? '<span class="tag tag-requested">Calendar syncing</span>'
+          : "";
+      return `<article class="booking-row">
+        <div class="booking-main">
+          <span class="avatar" aria-hidden="true">${escapeHtml(initials(job.customer_name))}</span>
+          <div class="booking-copy">
+            <strong>${escapeHtml(job.customer_name)}</strong>
+            <span>${escapeHtml(serviceLine + vehicleLine)}</span>
+            <div class="booking-meta"><span class="tag ${sourceClass(job)}">${escapeHtml(sourceLabel(job))}</span>${syncTag}</div>
+          </div>
+        </div>
+        <div class="booking-side"><span class="${statusClass(status)}">${escapeHtml(displayStatus(job))}</span><strong>£${escapeHtml(Number(job.total_price || 0).toFixed(0))}</strong></div>
+        ${actions ? `<div class="booking-actions">${actions}</div>` : ""}
+      </article>`;
+    }
+
+    function renderBookingList() {
+      const filter = byId("booking-filter").value;
+      const items = sortJobs(bookings).filter((job) => filter === "all" || normalizedStatus(job.status) === filter);
+      byId("booking-count").textContent = `${items.length} booking${items.length === 1 ? "" : "s"}`;
+      byId("all-bookings").innerHTML = items.length
+        ? items.map((job) => bookingRow(job)).join("")
+        : '<p class="empty-state">No bookings match this filter.</p>';
+    }
+
+    function reviewCard(job) {
+      const dateLabel = formatDate(job.booking_date, { day: "numeric", month: "short" });
+      return `<article class="review-item">
+        <div class="review-person"><strong>${escapeHtml(job.customer_name)}</strong><span class="tag tag-completed">Completed ${escapeHtml(dateLabel)}</span></div>
+        <p>${escapeHtml(job.service_name || "AutoShine job")}${job.email ? ` · ${escapeHtml(job.email)}` : ""}</p>
+        <div class="review-actions">
+          <button type="button" class="button button-small button-primary" data-review="${escapeHtml(job.id)}" data-channel="email" ${job.email ? "" : "disabled"}>✉ Email draft</button>
+          <button type="button" class="button button-small" data-review="${escapeHtml(job.id)}" data-channel="whatsapp" ${job.phone ? "" : "disabled"}>WhatsApp draft</button>
+          <button type="button" class="button button-small button-quiet" data-review-asked="${escapeHtml(job.id)}">Mark asked</button>
+        </div>
+      </article>`;
+    }
+
+    function renderReviews() {
+      const items = sortJobs(bookings.filter(needsReview)).reverse();
+      const empty = '<p class="empty-state">No completed jobs need review follow-up.</p>';
+      byId("overview-reviews").innerHTML = items.length ? items.slice(0, 3).map(reviewCard).join("") : empty;
+      byId("all-reviews").innerHTML = items.length ? items.map(reviewCard).join("") : empty;
+      byId("stat-reviews").textContent = String(items.length);
+      byId("review-count").textContent = `${items.length} to ask`;
+    }
+
+    function renderStats() {
+      const today = londonDateKey();
+      const nextWeek = addDays(today, 7);
+      byId("stat-today").textContent = String(bookings.filter((job) => job.booking_date === today && normalizedStatus(job.status) !== "completed").length);
+      byId("stat-requests").textContent = String(bookings.filter((job) => normalizedStatus(job.status) === "requested").length);
+      byId("stat-week").textContent = String(bookings.filter((job) => job.booking_date >= today && job.booking_date < nextWeek && normalizedStatus(job.status) !== "completed").length);
+      byId("nav-requests").textContent = String(bookings.filter((job) => normalizedStatus(job.status) === "requested").length);
+    }
+
+    function renderRequests() {
+      const items = sortJobs(bookings.filter((job) => normalizedStatus(job.status) === "requested")).slice(0, 4);
+      byId("request-list").innerHTML = items.length ? items.map((job) => bookingRow(job, false)).join("") : '<p class="empty-state">No booking requests are waiting for confirmation.</p>';
+    }
+
+    function render() {
+      const now = new Date();
+      byId("date-label").textContent = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: LONDON });
+      renderStats();
+      renderAgenda();
+      renderRequests();
+      renderReviews();
+      renderBookingList();
+    }
+
+    async function loadBookings() {
+      try {
+        const response = await fetch("/api/admin/bookings", { credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" } });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || `Could not load bookings (${response.status}).`);
+        if (!Array.isArray(data.bookings)) throw new Error("The bookings response was incomplete.");
+        bookings.splice(0, bookings.length, ...data.bookings);
+        calendarEvents.splice(0, calendarEvents.length, ...(Array.isArray(data.calendarEvents) ? data.calendarEvents : []));
+        setCalendarStatus(Boolean(data.calendarConfigured), Boolean(data.calendarAvailable));
+        showAlert(data.calendarError || "");
+        render();
+      } catch (error) {
+        showAlert(error instanceof Error ? error.message : "Could not load bookings. Refresh to try again.");
+        setCalendarStatus(false);
+      }
+    }
+
+    function setScreen(name) {
+      document.querySelectorAll(".screen").forEach((section) => section.classList.toggle("active", section.id === `screen-${name}`));
+      document.querySelectorAll("[data-screen]").forEach((button) => {
+        if (!button.closest(".nav") && !button.closest(".mobile-nav")) return;
+        if (button.dataset.screen === name) button.setAttribute("aria-current", "page");
+        else button.removeAttribute("aria-current");
+      });
+      const titles = {
+        overview: ["Today at AutoShine", "Your bookings and follow-ups, in one place."],
+        bookings: ["Bookings", "Keep every job and request in one place."],
+        reviews: ["Review follow-up", "Thoughtful drafts, ready when you are."]
+      };
+      byId("page-title").textContent = titles[name][0];
+      byId("page-subtitle").textContent = titles[name][1];
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openQuickAdd() {
+      const form = byId("quick-form");
+      form.reset();
+      byId("job-date").value = londonDateKey();
+      byId("job-time").value = "10:00";
+      byId("quick-dialog").showModal();
+      setTimeout(() => byId("job-customer").focus({ preventScroll: true }), 0);
+    }
+
+    function showCompose(jobId, channel) {
+      const job = bookings.find((entry) => String(entry.id) === String(jobId));
+      if (!job) return;
+      activeReview = job;
+      composeChannel = channel;
+      const firstName = String(job.customer_name || "").trim().split(/\s+/)[0] || "there";
+      const service = String(job.service_name || "AutoShine service").toLowerCase();
+      byId("compose-title").textContent = channel === "email" ? "Review email draft" : "Review WhatsApp draft";
+      byId("compose-description").textContent = `For ${job.customer_name} · ${job.service_name}`;
+      byId("compose-recipient-wrap").hidden = channel !== "email";
+      byId("compose-recipient").value = job.email || "";
+      byId("compose-message").value = `Hi ${firstName},\n\nThanks again for choosing AutoShine for your ${service}. I hope you're happy with how everything turned out!\n\nIf you have a moment, would you mind leaving a quick review? It really helps my small business: ${REVIEW_URL}\n\nNo worries at all if not. Thanks again!\n\nJake at AutoShine`;
+      byId("compose-open").textContent = channel === "email" ? "Open email draft" : "Open WhatsApp draft";
+      byId("compose-dialog").showModal();
+    }
+
+    async function updateBooking(payload) {
+      try {
+        const response = await fetch("/api/admin/bookings", {
+          method: "PATCH",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Could not update this booking.");
+        await loadBookings();
+        showToast(payload.reviewStatus ? "Follow-up marked as asked." : `Booking marked ${payload.status}.`);
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : "Could not update this booking.");
+      }
+    }
+
+    async function retryCalendar(bookingId) {
+      try {
+        const response = await fetch("/api/admin/calendar-sync", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ bookingId })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Calendar retry failed.");
+        await loadBookings();
+        showToast("Job added to Apple Work calendar.");
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : "Calendar retry failed.");
+      }
+    }
+
+    document.addEventListener("click", (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+      const screenButton = target.closest("[data-screen]");
+      if (screenButton) setScreen(screenButton.dataset.screen);
+      if (target.closest("[data-open-quick-add]")) openQuickAdd();
+      const reviewButton = target.closest("[data-review]");
+      if (reviewButton) showCompose(reviewButton.dataset.review, reviewButton.dataset.channel);
+      const completeOrConfirm = target.closest("[data-update-status]");
+      if (completeOrConfirm) updateBooking({ bookingId: completeOrConfirm.dataset.id, status: completeOrConfirm.dataset.updateStatus });
+      const askedButton = target.closest("[data-review-asked]");
+      if (askedButton) updateBooking({ bookingId: askedButton.dataset.reviewAsked, reviewStatus: "asked" });
+      const retryButton = target.closest("[data-retry-calendar]");
+      if (retryButton) retryCalendar(retryButton.dataset.retryCalendar);
+      if (target.closest("[data-close-dialog]")) target.closest("dialog")?.close();
+    });
+
+    byId("booking-filter").addEventListener("change", renderBookingList);
+    byId("refresh-bookings").addEventListener("click", loadBookings);
+    byId("quick-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const formData = new FormData(form);
+      const payload = Object.fromEntries(formData.entries());
+      payload.price = Number(payload.price);
+      const saveButton = byId("save-job");
+      saveButton.disabled = true;
+      saveButton.textContent = "Saving…";
+      try {
+        const response = await fetch("/api/admin/bookings", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok && !data.bookingId) throw new Error(data.error || "Could not save this booking.");
+        form.reset();
+        byId("quick-dialog").close();
+        await loadBookings();
+        if (!response.ok) showToast(data.error || "The job was saved, but calendar sync needs attention.");
+        else showToast("WhatsApp job added to the booking list and Apple Work calendar.");
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : "Could not save this booking.");
+      } finally {
+        saveButton.disabled = false;
+        saveButton.textContent = "Save to Work calendar";
+      }
+    });
+
+    byId("compose-open").addEventListener("click", () => {
+      if (!activeReview) return;
+      const message = byId("compose-message").value;
+      let url;
+      if (composeChannel === "email") {
+        const recipient = byId("compose-recipient").value.trim();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
+          byId("compose-recipient").focus();
+          showToast("Add a valid customer email address first.");
+          return;
+        }
+        const firstName = String(activeReview.customer_name || "").trim().split(/\s+/)[0] || "there";
+        const subject = `Thanks for choosing AutoShine, ${firstName}`;
+        url = `mailto:${encodeURIComponent(recipient).replace(/%40/gi, "@")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+      } else {
+        const digits = String(activeReview.phone || "").replace(/\D/g, "");
+        if (!digits) {
+          showToast("There is no customer phone number on this booking.");
+          return;
+        }
+        const phone = digits.startsWith("0") ? `44${digits.slice(1)}` : digits;
+        url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+      }
+      window.open(url, "_blank", "noopener,noreferrer");
+      byId("compose-dialog").close();
+      showToast("Draft opened if a compatible app is available. You still need to review and send it.");
+    });
 
     loadBookings();
   </script>
