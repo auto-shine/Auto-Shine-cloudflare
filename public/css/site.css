@@ -189,7 +189,7 @@ main { display: block; }
   width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); display: block;
 }
 
-/* Contact page quote form (Netlify Forms) */
+/* Contact page quote form */
 .quote-form {
   background: var(--card, #161920); border: 1px solid rgba(28, 117, 188, .25); border-radius: 12px;
   padding: 32px; display: flex; flex-direction: column; gap: 18px; font-family: 'Montserrat', sans-serif;

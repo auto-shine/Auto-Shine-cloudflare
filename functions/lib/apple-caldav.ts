@@ -56,7 +56,11 @@ export async function resolveCalendarUrl({ caldavUrl, username, password, calend
   throw new Error(`Calendar "${calendarName}" not found. Calendars seen: ${seen.join(', ') || 'none'}`);
 }
 
-export async function getCalendarEvents(creds: Credentials, range?: { start: number; end: number }) {
+export async function getCalendarEvents(
+  creds: Credentials,
+  range?: { start: number; end: number },
+  options: { includeDetails?: boolean } = {},
+) {
   const calendarUrl = await resolveCalendarUrl(creds);
   const auth = btoa(`${creds.username}:${creds.password}`);
   const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
@@ -71,7 +75,12 @@ export async function getCalendarEvents(creds: Credentials, range?: { start: num
   return parseBusy(texts, {
     rangeStartMs: from.getTime(), rangeEndMs: to.getTime(), tz: 'Europe/London',
     onWarning: (warning: string) => console.warn('Calendar recurrence warning:', warning),
-  }).map((event: { start: number; end: number }) => ({ start: new Date(event.start).toISOString(), end: new Date(event.end).toISOString() }));
+    includeDetails: options.includeDetails === true,
+  }).map((event: { start: number; end: number; uid?: string; summary?: string; allDay?: boolean }) => ({
+    start: new Date(event.start).toISOString(),
+    end: new Date(event.end).toISOString(),
+    ...(options.includeDetails ? { uid: event.uid, summary: event.summary, allDay: event.allDay } : {}),
+  }));
 }
 
 export async function isSlotBooked({
@@ -106,16 +115,19 @@ export function createCalendarEventIcs({
   description,
   startIso,
   endIso,
-  location
+  location,
+  eventId,
 }: {
   title: string;
   description: string;
   startIso: string;
   endIso: string;
   location: string;
+  eventId?: string;
 }) {
   const start = new Date(startIso);
   const end = new Date(endIso);
+  if (eventId && !/^[a-zA-Z0-9-]{1,100}$/.test(eventId)) throw new Error('Invalid calendar event ID.');
 
   const fmt = (date: Date) => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
 
@@ -124,7 +136,7 @@ export function createCalendarEventIcs({
     'VERSION:2.0',
     'PRODID:-//AutoShine//Booking//EN',
     'BEGIN:VEVENT',
-    `UID:${crypto.randomUUID()}@autoshine.co.uk`,
+    `UID:${eventId ? `${eventId}@autoshine.co.uk` : `${crypto.randomUUID()}@autoshine.co.uk`}`,
     `DTSTAMP:${fmt(new Date())}`,
     `DTSTART:${fmt(start)}`,
     `DTEND:${fmt(end)}`,
@@ -145,7 +157,8 @@ export async function createCalendarEvent({
   description,
   startIso,
   endIso,
-  location
+  location,
+  eventId,
 }: {
   caldavUrl: string;
   username: string;
@@ -156,12 +169,14 @@ export async function createCalendarEvent({
   startIso: string;
   endIso: string;
   location: string;
+  eventId?: string;
 }) {
-  const ics = createCalendarEventIcs({ title, description, startIso, endIso, location });
+  if (eventId && !/^[a-zA-Z0-9-]{1,100}$/.test(eventId)) throw new Error('Invalid calendar event ID.');
+  const ics = createCalendarEventIcs({ title, description, startIso, endIso, location, eventId });
   const auth = btoa(`${username}:${password}`);
 
   const eventUrl = new URL(await resolveCalendarUrl({ caldavUrl, username, password, calendarName }));
-  eventUrl.pathname = `${eventUrl.pathname.replace(/\/$/, '')}/${crypto.randomUUID()}.ics`;
+  eventUrl.pathname = `${eventUrl.pathname.replace(/\/$/, '')}/${eventId ? `autoshine-${eventId}` : crypto.randomUUID()}.ics`;
 
   const res = await fetch(eventUrl.toString(), {
     method: 'PUT',
