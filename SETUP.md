@@ -40,6 +40,9 @@ The mobile-first dashboard is served at `/admin`. It shows Apple `Work` calendar
 events alongside D1 bookings, adds manual WhatsApp bookings to that calendar, and
 prepares review messages for you to check and send yourself. It does not send email
 or WhatsApp messages automatically. Opening a draft does not prove that it was sent.
+Today's bookings can be confirmed or completed from the overview. Deleting a booking
+from the list permanently removes its D1 record but leaves any Apple Calendar event
+unchanged.
 
 Do not deploy the dashboard until each production prerequisite below is verified:
 

@@ -9,7 +9,7 @@ const credentials = {
   APPLE_CALENDAR_NAME: 'Work',
 };
 
-function makeDb({ rows = [], first = null } = {}) {
+function makeDb({ rows = [], first = null, changes = 1 } = {}) {
   const calls = [];
   const prepared = [];
   return {
@@ -26,7 +26,7 @@ function makeDb({ rows = [], first = null } = {}) {
               first: async () => first,
               run: async () => {
                 calls.push({ sql, values });
-                return { meta: { changes: 1 } };
+                return { meta: { changes } };
               },
             };
           },
@@ -221,4 +221,47 @@ test('booking status transitions are constrained and completed jobs enter review
   assert.equal(data.status, 'completed');
   assert.equal(data.reviewStatus, 'pending');
   assert.match(db.calls[0].sql, /review_status = 'pending'/);
+});
+
+test('admin can delete a booking by ID', async () => {
+  const db = makeDb();
+  const response = await onRequest({
+    request: new Request('https://site.example/api/admin/bookings', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bookingId: 'booking-id' }),
+    }),
+    env: db,
+  });
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.deepEqual(data, { bookingId: 'booking-id', deleted: true });
+  assert.match(db.calls[0].sql, /^DELETE FROM bookings WHERE id = \?$/);
+  assert.deepEqual(db.calls[0].values, ['booking-id']);
+});
+
+test('admin booking deletion rejects invalid IDs and reports missing records', async () => {
+  const invalidDb = makeDb();
+  const invalid = await onRequest({
+    request: new Request('https://site.example/api/admin/bookings', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bookingId: '' }),
+    }),
+    env: invalidDb,
+  });
+  assert.equal(invalid.status, 400);
+  assert.equal(invalidDb.calls.length, 0);
+
+  const missingDb = makeDb({ changes: 0 });
+  const missing = await onRequest({
+    request: new Request('https://site.example/api/admin/bookings', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bookingId: 'unknown' }),
+    }),
+    env: missingDb,
+  });
+  assert.equal(missing.status, 404);
+  assert.deepEqual(await missing.json(), { error: 'Booking not found.' });
 });
