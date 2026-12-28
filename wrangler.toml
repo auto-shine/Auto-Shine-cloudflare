@@ -11,6 +11,8 @@ APPLE_CALENDAR_NAME = "Work"
 EMAIL_FROM = "AutoShine <enquiries@notifications.auto-shine.co.uk>"
 EMAIL_TO = "jake@auto-shine.co.uk"
 APPLE_TIMEZONE = "Europe/London"
+ADMIN_ACCESS_ISSUER = "https://crimson-poetry-fed7.cloudflareaccess.com"
+ADMIN_ACCESS_AUD = "8f97775221857f163bb5225765d767611362d762fa9701b2db549b31dbba287e"
 
 [[d1_databases]]
 binding = "DB"
