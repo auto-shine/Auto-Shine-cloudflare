@@ -47,11 +47,13 @@ Do not deploy the dashboard until each production prerequisite below is verified
    on every public website hostname, with an allow rule limited to
    `jake@auto-shine.co.uk`. The app also checks the signed Access JWT itself; missing
    settings or an invalid JWT deny access, including on alternate Pages origins.
-2. Set these non-secret variables in the Cloudflare Pages production environment:
+2. Set these non-secret variables in the `[vars]` section of `wrangler.toml`:
    - `ADMIN_ACCESS_ISSUER`: the exact HTTPS Cloudflare Access team issuer, for example
      `https://your-team.cloudflareaccess.com`.
    - `ADMIN_ACCESS_AUD`: the Access application's Audience (AUD) tag, not its name.
-   The code additionally allows only `jake@auto-shine.co.uk`. Configure preview
+   The code additionally allows only `jake@auto-shine.co.uk`. Since this project
+   manages environment variables through Wrangler, commit this change and deploy
+   it rather than adding these values in the Pages dashboard. Configure preview
    variables separately if you intend to use preview deployments.
 3. Apply the dashboard migration to the existing remote D1 database before deploying:
    `npx wrangler d1 migrations apply auto-shine-bookings --remote`
