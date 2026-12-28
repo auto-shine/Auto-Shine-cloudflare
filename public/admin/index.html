@@ -154,6 +154,7 @@
     .agenda-info { min-width: 0; }
     .agenda-name { overflow: hidden; margin: 0; font-size: 12px; font-weight: 720; text-overflow: ellipsis; white-space: nowrap; }
     .agenda-description { overflow: hidden; margin: 4px 0 0; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .agenda-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .agenda-price { align-self: start; padding-top: 2px; color: #d1d5db; font-size: 11px; font-weight: 730; white-space: nowrap; }
     .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
     .tag { display: inline-flex; min-height: 20px; align-items: center; padding: 2px 7px; border-radius: 99px; background: var(--panel-raised); color: #d1d5db; font-size: 9px; font-weight: 700; white-space: nowrap; }
@@ -506,6 +507,20 @@
     </form>
   </dialog>
 
+  <dialog id="delete-dialog" aria-labelledby="delete-title">
+    <div class="dialog-head">
+      <div><h2 id="delete-title">Delete booking?</h2><p id="delete-description"></p></div>
+      <button type="button" class="icon-button" data-close-dialog aria-label="Close">×</button>
+    </div>
+    <div class="dialog-body">
+      <p class="field-note">This permanently removes the booking record from AutoShine. It does not remove a separate Apple Work Calendar event; delete that in Calendar if needed.</p>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="button" data-close-dialog>Cancel</button>
+      <button type="button" class="button button-danger" id="delete-booking-confirm">Delete permanently</button>
+    </div>
+  </dialog>
+
   <dialog id="compose-dialog" aria-labelledby="compose-title">
     <div class="dialog-head">
       <div><h2 id="compose-title">Review this message</h2><p id="compose-description">Edit the draft before opening your email or WhatsApp app.</p></div>
@@ -529,6 +544,7 @@
     const bookings = [];
     const calendarEvents = [];
     let activeReview = null;
+    let deletingBookingId = null;
     let composeChannel = "email";
     let toastTimer;
 
@@ -593,9 +609,14 @@
           : "Apple Work calendar could not be read. Quick-add needs it to respond.";
     }
 
-    function agendaItem(job) {
+    function agendaItem(job, showActions = false) {
       const status = normalizedStatus(job.status);
       const vehicle = job.car_details ? ` · ${job.car_details}` : "";
+      const action = showActions && status === "requested"
+        ? `<button type="button" class="button button-small" data-update-status="confirmed" data-id="${escapeHtml(job.id)}">Mark confirmed</button>`
+        : showActions && status === "confirmed"
+          ? `<button type="button" class="button button-small" data-update-status="completed" data-id="${escapeHtml(job.id)}">Mark complete</button>`
+          : "";
       return `<article class="agenda-job">
         <div class="agenda-time">${escapeHtml(formatTime(job.booking_time))}</div>
         <div class="agenda-stripe ${status === "requested" ? "requested" : ""}"></div>
@@ -603,6 +624,7 @@
           <p class="agenda-name">${escapeHtml(job.customer_name)}</p>
           <p class="agenda-description">${escapeHtml(job.service_name)}${escapeHtml(vehicle)}</p>
           <div class="tags"><span class="tag ${sourceClass(job)}">${escapeHtml(sourceLabel(job))}</span>${status === "requested" ? '<span class="tag tag-requested">Confirm</span>' : ""}</div>
+          ${action ? `<div class="agenda-actions">${action}</div>` : ""}
         </div>
         <div class="agenda-price">£${escapeHtml(Number(job.total_price || 0).toFixed(0))}</div>
       </article>`;
@@ -657,7 +679,11 @@
         return date >= today && date < addDays(today, 7) && !matchesBooking(event);
       });
       const items = [
-        ...jobs.map((job) => ({ date: job.booking_date, start: Date.parse(job.booking_start), html: agendaItem(job) })),
+        ...jobs.map((job) => ({
+          date: job.booking_date,
+          start: Date.parse(job.booking_start),
+          html: agendaItem(job, job.booking_date === today),
+        })),
         ...externalEvents.map((event) => ({
           date: londonDateKeyFromIso(event.start),
           start: Date.parse(event.start),
@@ -691,6 +717,9 @@
       }
       if (includeActions && needsReview(job)) {
         actions += `<button type="button" class="button button-small button-quiet" data-screen="reviews">Review follow-up</button>`;
+      }
+      if (includeActions) {
+        actions += `<button type="button" class="button button-small button-danger" data-delete-booking="${escapeHtml(job.id)}">Delete</button>`;
       }
       const syncTag = job.calendar_sync_status === "error"
         ? '<span class="tag tag-error">Calendar needs retry</span>'
@@ -842,6 +871,40 @@
       }
     }
 
+    function openDeleteDialog(bookingId) {
+      const job = bookings.find((entry) => String(entry.id) === String(bookingId));
+      if (!job) {
+        showToast("Could not find this booking. Refresh the list and try again.");
+        return;
+      }
+      deletingBookingId = String(job.id);
+      byId("delete-description").textContent = `${job.customer_name} · ${job.service_name}. This cannot be undone.`;
+      byId("delete-booking-confirm").disabled = false;
+      byId("delete-dialog").showModal();
+    }
+
+    async function deleteBooking() {
+      if (!deletingBookingId) return;
+      const button = byId("delete-booking-confirm");
+      button.disabled = true;
+      try {
+        const response = await fetch("/api/admin/bookings", {
+          method: "DELETE",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ bookingId: deletingBookingId })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Could not delete this booking.");
+        byId("delete-dialog").close();
+        await loadBookings();
+        showToast("Booking deleted from AutoShine.");
+      } catch (error) {
+        button.disabled = false;
+        showToast(error instanceof Error ? error.message : "Could not delete this booking.");
+      }
+    }
+
     async function retryCalendar(bookingId) {
       try {
         const response = await fetch("/api/admin/calendar-sync", {
@@ -871,9 +934,17 @@
       if (completeOrConfirm) updateBooking({ bookingId: completeOrConfirm.dataset.id, status: completeOrConfirm.dataset.updateStatus });
       const askedButton = target.closest("[data-review-asked]");
       if (askedButton) updateBooking({ bookingId: askedButton.dataset.reviewAsked, reviewStatus: "asked" });
+      const deleteButton = target.closest("[data-delete-booking]");
+      if (deleteButton) openDeleteDialog(deleteButton.dataset.deleteBooking);
+      if (target.closest("#delete-booking-confirm")) deleteBooking();
       const retryButton = target.closest("[data-retry-calendar]");
       if (retryButton) retryCalendar(retryButton.dataset.retryCalendar);
       if (target.closest("[data-close-dialog]")) target.closest("dialog")?.close();
+    });
+
+    byId("delete-dialog").addEventListener("close", () => {
+      deletingBookingId = null;
+      byId("delete-booking-confirm").disabled = false;
     });
 
     byId("booking-filter").addEventListener("change", renderBookingList);

@@ -265,12 +265,31 @@ async function updateBooking(request: Request, env: Record<string, any>) {
   return Response.json({ error: 'Unsupported booking update.' }, { status: 400 });
 }
 
+async function deleteBooking(request: Request, env: Record<string, any>) {
+  if (!env.DB) return Response.json({ error: 'Database not configured.' }, { status: 500 });
+  const body = await parseBody(request);
+  if (!body) return Response.json({ error: 'A valid JSON request is required.' }, { status: 400 });
+
+  const bookingId = text(body.bookingId);
+  if (!bookingId || bookingId.length > 100) return Response.json({ error: 'A valid booking ID is required.' }, { status: 400 });
+
+  try {
+    const result = await env.DB.prepare('DELETE FROM bookings WHERE id = ?').bind(bookingId).run();
+    if (!result.meta?.changes) return Response.json({ error: 'Booking not found.' }, { status: 404 });
+    return Response.json({ bookingId, deleted: true });
+  } catch (error) {
+    console.error('Admin booking delete failed', error);
+    return Response.json({ error: 'Could not delete this booking.' }, { status: 500 });
+  }
+}
+
 export const onRequest: PagesFunction = async ({ request, env }) => {
   if (request.method === 'GET') return listBookings(env);
   if (request.method === 'POST') return addWhatsAppBooking(request, env);
   if (request.method === 'PATCH') return updateBooking(request, env);
+  if (request.method === 'DELETE') return deleteBooking(request, env);
   return Response.json({ error: 'Method not allowed.' }, {
     status: 405,
-    headers: { Allow: 'GET, POST, PATCH' },
+    headers: { Allow: 'GET, POST, PATCH, DELETE' },
   });
 };
